@@ -1,0 +1,10 @@
+/out/
+/.venv/
+__pycache__/
+*.bin
+*.elf
+*.log
+*.dll
+*.lib
+*.pdb
+secrets.yaml

@@ -1,0 +1,30 @@
+  - platform: web_server
+    id: recovery_ota
+
+# ESPHome 2026.11.0 constructs the OTA handler before the safe-mode
+# early return but registers it afterwards. Provide a small recovery UI.
+safe_mode:
+  reboot_timeout: 10min
+  on_safe_mode:
+    then:
+      - lambda: |-
+          class RecoveryPage final : public AsyncWebHandler {
+           public:
+            bool canHandle(AsyncWebServerRequest *r) const override {
+              if (r->method()!=HTTP_GET) return false;
+              char buf[AsyncWebServerRequest::URL_BUF_SIZE];
+              auto url=r->url_to(buf);
+              return url=="/recovery" || (url=="/" && !captive_portal::global_captive_portal->is_active());
+            }
+            void handleRequest(AsyncWebServerRequest *r) override {
+              r->send(200, ESPHOME_F("text/html"), ESPHOME_F(
+                "<!doctype html><title>DAIKIN Recovery</title><h2>DAIKIN Safe Mode</h2>"
+                "<form method=post action=/update enctype=multipart/form-data>"
+                "<input type=file name=update accept=.bin required><button>OTA Update</button></form>"));
+            }
+          };
+          static RecoveryPage page;
+          auto *base=web_server_base::global_web_server_base;
+          id(recovery_ota).setup();
+          base->add_handler(&page);
+          base->init();
